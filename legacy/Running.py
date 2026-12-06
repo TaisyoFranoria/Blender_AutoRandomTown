@@ -1,7 +1,7 @@
 import makehouse as mh
 import summaryhouse as sh
 
-#オブジェクトを生成
+#繧ｪ繝悶ず繧ｧ繧ｯ繝医ｒ逕滓��
 make = mh.makehouse()
 house = sh.summaryhouse()
 

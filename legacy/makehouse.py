@@ -18,10 +18,10 @@ class makehouse(object):
 
         self.f2_mode = False
 
-    #ƒIƒuƒWƒFƒNƒg‚ğŒ‹‡‚·‚é
+    #ã‚ªãƒ–ã‚¸ã‚§ã‚¯ãƒˆã‚’çµåˆã™ã‚‹
     def join_object(self):
         for ob in bpy.context.scene.objects:
-            #ƒƒbƒVƒ…‚©‚Ç‚¤‚©’²‚×‚é
+            #ãƒ¡ãƒƒã‚·ãƒ¥ã‹ã©ã†ã‹èª¿ã¹ã‚‹
             if ob.type == 'MESH':
                 ob.select = True
                 bpy.context.scene.objects.active = ob
@@ -31,7 +31,7 @@ class makehouse(object):
         bpy.ops.object.join()
         return
 
-    #fbxƒtƒ@ƒCƒ‹‚ğBlender‚ÉƒCƒ“ƒ|[ƒg‚·‚é
+    #fbxãƒ•ã‚¡ã‚¤ãƒ«ã‚’Blenderã«ã‚¤ãƒ³ãƒãƒ¼ãƒˆã™ã‚‹
     def import_fbx(self,path_i):
         bpy.ops.import_scene.fbx(filepath=path_i, axis_forward='-Z', axis_up='Y', directory="", filter_glob="*.fbx",
                                  ui_tab='MAIN', use_manual_orientation=False, global_scale=1.0,
@@ -42,7 +42,7 @@ class makehouse(object):
                                  secondary_bone_axis='X', use_prepost_rot=True)
         return
 
-    #fbxƒtƒ@ƒCƒ‹‚ğBlender‚ÉƒGƒNƒXƒ|[ƒg‚·‚é
+    #fbxãƒ•ã‚¡ã‚¤ãƒ«ã‚’Blenderã«ã‚¨ã‚¯ã‚¹ãƒãƒ¼ãƒˆã™ã‚‹
     def export_fbx(self,path_e):
         bpy.ops.export_scene.fbx(filepath=path_e, check_existing=True, axis_forward='-Z', axis_up='Y',
                                  filter_glob="*.fbx", version='BIN7400', ui_tab='MAIN', use_selection=False,
@@ -59,7 +59,7 @@ class makehouse(object):
                                  use_batch_own_dir=True, use_metadata=True)
         return
 
-    #ƒIƒuƒWƒFƒNƒgAƒ}ƒeƒŠƒAƒ‹AƒeƒNƒXƒ`ƒƒAƒƒbƒVƒ…‚Ì‚·‚×‚Ä‚ğƒŠƒtƒŒƒbƒVƒ…iÁ‚·j
+    #ã‚ªãƒ–ã‚¸ã‚§ã‚¯ãƒˆã€ãƒãƒ†ãƒªã‚¢ãƒ«ã€ãƒ†ã‚¯ã‚¹ãƒãƒ£ã€ãƒ¡ãƒƒã‚·ãƒ¥ã®ã™ã¹ã¦ã‚’ãƒªãƒ•ãƒ¬ãƒƒã‚·ãƒ¥ï¼ˆæ¶ˆã™ï¼‰
     def refresh(self):
         def refresh_obj():
             for x in bpy.data.objects:
@@ -82,7 +82,7 @@ class makehouse(object):
         refresh_mesh()
 
 
-    #ƒIƒuƒWƒFƒNƒg‚Ì–¼‘O‚ğ•ÏX
+    #ã‚ªãƒ–ã‚¸ã‚§ã‚¯ãƒˆã®åå‰ã‚’å¤‰æ›´
     def rename(self):
         for x in bpy.data.objects:
             x.name = 'obj'
@@ -93,7 +93,7 @@ class makehouse(object):
             if (len(x.texture_slots) != 0):
                 x.name = bpy.data.textures[x.texture_slots[0].texture.name].image.filepath[-9:-4]
 
-    #mainŠÖ”
+    #mainé–¢æ•°
     def main(self):
         path = 'D:\\TBA\\main\\test.fbx'
 

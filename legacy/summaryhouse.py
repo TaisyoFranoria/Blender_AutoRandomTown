@@ -9,7 +9,7 @@ class summaryhouse(object):
 
         # allbase = 'D:\\TBA\\base\\allbase.fbx'
 
-    #fbxƒtƒ@ƒCƒ‹‚ğƒCƒ“ƒ|[ƒg
+    #fbxãƒ•ã‚¡ã‚¤ãƒ«ã‚’ã‚¤ãƒ³ãƒãƒ¼ãƒˆ
     def import_fbx(self,path_i):
         bpy.ops.import_scene.fbx(filepath=path_i, axis_forward='-Z', axis_up='Y', directory="", filter_glob="*.fbx",
                                  ui_tab='MAIN', use_manual_orientation=False, global_scale=1.0,
@@ -20,7 +20,7 @@ class summaryhouse(object):
                                  secondary_bone_axis='X', use_prepost_rot=True)
         return
 
-    #fbxƒtƒ@ƒCƒ‹‚ğƒGƒNƒXƒ|[ƒg
+    #fbxãƒ•ã‚¡ã‚¤ãƒ«ã‚’ã‚¨ã‚¯ã‚¹ãƒãƒ¼ãƒˆ
     def export_fbx(self,path_e):
         bpy.ops.export_scene.fbx(filepath=path_e, check_existing=True, axis_forward='-Z', axis_up='Y',
                                  filter_glob="*.fbx", version='BIN7400', ui_tab='MAIN', use_selection=False,
@@ -37,7 +37,7 @@ class summaryhouse(object):
                                  use_batch_own_dir=True, use_metadata=True)
         return
 
-    #mainŠÖ”
+    #mainé–¢æ•°
     def main(self):
         for x in range(100):
             path_i = self.path + str(x) + self.tail
@@ -50,10 +50,10 @@ class summaryhouse(object):
         for x in bpy.data.objects:
             data_.append(x)
 
-        #"makehouse"‚Å¶¬‚³‚ê‚½ƒ‚ƒfƒ‹‚ğ•À‚×‚é
+        #"makehouse"ã§ç”Ÿæˆã•ã‚ŒãŸãƒ¢ãƒ‡ãƒ«ã‚’ä¸¦ã¹ã‚‹
         for y in range(10):
             for x in range(10):
-                #ƒeƒNƒXƒ`ƒƒ–¼‚ª“¯‚¶i“¯‚¶ƒeƒNƒXƒ`ƒƒ‚ğQÆ‚µ‚Ä‚éjƒ}ƒeƒŠƒAƒ‹‚ğ‚»‚ê‚¼‚ê“‡‚·‚é
+                #ãƒ†ã‚¯ã‚¹ãƒãƒ£åãŒåŒã˜ï¼ˆåŒã˜ãƒ†ã‚¯ã‚¹ãƒãƒ£ã‚’å‚ç…§ã—ã¦ã‚‹ï¼‰ãƒãƒ†ãƒªã‚¢ãƒ«ã‚’ãã‚Œãã‚Œçµ±åˆã™ã‚‹
                 for m in data_[count].material_slots:
                     insert_flag = 1
                     for m2 in mat_:
@@ -69,7 +69,7 @@ class summaryhouse(object):
                 data_[count].location.y += y * 6
                 count += 1
 
-        #Œ‹‰Ê‚ğ"res.fbx"‚Æ‚µ‚Äo—Í
+        #çµæœã‚’"res.fbx"ã¨ã—ã¦å‡ºåŠ›
         path_e = self.path + 'res' + self.tail
         self.export_fbx(path_e)
 

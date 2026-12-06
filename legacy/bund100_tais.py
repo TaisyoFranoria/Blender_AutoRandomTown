@@ -8,7 +8,7 @@ def export_fbx(path_e):
     bpy.ops.export_scene.fbx(filepath=path_e, check_existing=True, axis_forward='-Z', axis_up='Y', filter_glob="*.fbx", version='BIN7400', ui_tab='MAIN', use_selection=False, global_scale=1.0, apply_unit_scale=True, bake_space_transform=False, object_types={'ARMATURE', 'CAMERA', 'EMPTY', 'LAMP', 'MESH', 'OTHER'}, use_mesh_modifiers=True, mesh_smooth_type='OFF', use_mesh_edges=False, use_tspace=False, use_custom_props=False, add_leaf_bones=True, primary_bone_axis='Y', secondary_bone_axis='X', use_armature_deform_only=False, armature_nodetype='NULL', bake_anim=True, bake_anim_use_all_bones=True, bake_anim_use_nla_strips=True, bake_anim_use_all_actions=True, bake_anim_force_startend_keying=True, bake_anim_step=1.0, bake_anim_simplify_factor=1.0, use_anim=True, use_anim_action_all=True, use_default_take=True, use_anim_optimize=True, anim_optimize_precision=6.0, path_mode='AUTO', embed_textures=False, batch_mode='OFF', use_batch_own_dir=True, use_metadata=True)
     return
 
-#Às•”•ª
+#å®Ÿè¡Œéƒ¨åˆ†
 
 path = 'D:\\TBA\\result\\'
 #path = '/home/taisyo/TBA/result/'
@@ -27,10 +27,10 @@ count = 0
 for x in bpy.data.objects:
     data_.append(x)
 
-#ˆê˜A‚Ì—¬‚ê‚ªI‚í‚Á‚½‚çˆÚ“®
+#ä¸€é€£ã®æµã‚ŒãŒçµ‚ã‚ã£ãŸã‚‰ç§»å‹•
 for y in range(10):
     for x in range(10):
-        #ƒeƒNƒXƒ`ƒƒ–¼‚ª“¯‚¶ƒ}ƒeƒŠƒAƒ‹“¯m‚ğ“‡
+        #ãƒ†ã‚¯ã‚¹ãƒãƒ£åãŒåŒã˜ãƒãƒ†ãƒªã‚¢ãƒ«åŒå£«ã‚’çµ±åˆ
         for m in data_[count].material_slots:
             insert_flag = 1
             for m2 in mat_:

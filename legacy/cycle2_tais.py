@@ -4,7 +4,7 @@ import random
 
 def join_object():
     for ob in bpy.context.scene.objects:
-        #ƒIƒuƒWƒFƒNƒg‚ÍƒƒbƒVƒ…‚©H
+        #ã‚ªãƒ–ã‚¸ã‚§ã‚¯ãƒˆã¯ãƒ¡ãƒƒã‚·ãƒ¥ã‹ï¼Ÿ
         if ob.type == 'MESH':
             ob.select = True
             bpy.context.scene.objects.active = ob
@@ -26,28 +26,35 @@ def export_fbx(path_e):
 def refresh_obj():
     for x in bpy.data.objects:
         bpy.data.objects.remove(x)
-    #ƒV[ƒ““à‚ÌƒIƒuƒWƒFƒNƒg‚ğ‘S‚ÄÁ‹
+    #ã‚·ãƒ¼ãƒ³å†…ã®ã‚ªãƒ–ã‚¸ã‚§ã‚¯ãƒˆã‚’å…¨ã¦æ¶ˆå»
 
         
 def refresh_mat():
     for x in bpy.data.materials:
         bpy.data.materials.remove(x)
-    #ƒV[ƒ““à‚Ìƒ}ƒeƒŠƒAƒ‹‚ğ‘S‚ÄÁ‹(ƒŠƒtƒŒƒbƒVƒ…)
+    #ã‚·ãƒ¼ãƒ³å†…ã®ãƒãƒ†ãƒªã‚¢ãƒ«ã‚’å…¨ã¦æ¶ˆå»(ãƒªãƒ•ãƒ¬ãƒƒã‚·ãƒ¥)
 
 def refresh_tex():
     for x in bpy.data.textures:
         bpy.data.textures.remove(x)
+    #ã‚·ãƒ¼ãƒ³å†…ã®ãƒ†ã‚¯ã‚¹ãƒãƒ£ã‚’ãƒªãƒ•ãƒ¬ãƒƒã‚·ãƒ¥
+
+def refresh_mesh():
+    for x in bpy.data.meshes:
+        bpy.data.meshes.remove(x)
+    #ã‚·ãƒ¼ãƒ³å†…ã®ãƒ¡ãƒƒã‚·ãƒ¥ã‚’ãƒªãƒ•ãƒ¬ãƒƒã‚·ãƒ¥
 
 def refresh():
     refresh_obj()
     refresh_mat()
     refresh_tex()
-    #‘S•”ƒŠƒtƒŒƒbƒVƒ…
+    refresh_mesh()
+    #å…¨éƒ¨ãƒªãƒ•ãƒ¬ãƒƒã‚·ãƒ¥
 
 def rename():
     for x in bpy.data.objects:
         x.name = 'obj'
-    #ƒV[ƒ““à‚ÌƒIƒuƒWƒFƒNƒg‚Ì–¼‘O‚ğ'obj'‚É“ˆê
+    #ã‚·ãƒ¼ãƒ³å†…ã®ã‚ªãƒ–ã‚¸ã‚§ã‚¯ãƒˆã®åå‰ã‚’'obj'ã«çµ±ä¸€
 
 def name_mat():
     count = 0;
@@ -60,9 +67,10 @@ def name_mat():
 path = 'D:\\TBA\\main\\test.fbx'
 
 
-#Às•”•ª
+#å®Ÿè¡Œéƒ¨åˆ†
 
 refresh()
+
 path_m = 'D:\\TBA\\main\\'
 #path_m = '/home/taisyo/TBA/main/'
 path_r = 'D:\\TBA\\roof\\'
@@ -71,17 +79,35 @@ path_p1 = 'D:\\TBA\\parts_1\\'
 #path_p1 = '/home/taisyo/TBA/parts_1/'
 path_p2 = 'D:\\TBA\\parts_2\\'
 #path_p2 = '/home/taisyo/TBA/parts_2/'
+path_base = 'D:\\TBA\\base\\'
+path_ex = 'D:\\TBA\\main\\ex\\1.fbx'
 tail = '.fbx'
-for x in range(20):
+
+f2_mode = False
+
+for x in range(100):
+    if(random.randint(1,3)==2):
+        f2_mode=True
+    else:
+        f2_mode=False
+
     path_mr = path_m + str(random.randint(0,3)) + tail
     path_rr = path_r + str(random.randint(0,5)) + tail
     path_p1r = path_p1 + str(random.randint(0,1)) + tail
     path_p2r = path_p2 + str(random.randint(0,5)) + tail
+    path_br = path_base + str(0) + tail
+    if(f2_mode):
+        path_mr = path_m + '2f\\' + str(random.randint(0,3)) + tail
+        path_rr = path_r + '2f\\' + str(random.randint(0,5)) + tail
 
-    import_fbx(path_mr)
-    import_fbx(path_rr)
-    import_fbx(path_p1r)
-    import_fbx(path_p2r)
+    if (random.randint(0,30)==10):
+        import_fbx(path_ex)
+    else:
+        import_fbx(path_br)
+        import_fbx(path_mr)
+        import_fbx(path_rr)
+        import_fbx(path_p1r)
+        import_fbx(path_p2r)
     
     path_e = 'D:\\TBA\\result\\'+str(x)+'.fbx'
     #path_e = '/home/taisyo/TBA/result/' + str(x) + '.fbx'
