@@ -2,8 +2,10 @@
 
 使い方（画面なし）:
     blender -b --factory-startup -P generator/generate.py -- --seed 42 --out out
+    blender -b --factory-startup -P generator/generate.py -- --scene forest --seed 3
 
 主な指定:
+    --scene S       場面: town（住宅街、既定）/ forest（森と川）/ factory（工場地帯）/ ruins（廃墟の街）
     --seed N        乱数の種（同じ種なら同じ街）。既定 1
     --width M       街の幅のめやす（m）。既定 72
     --length M      街の長さのめやす（m）。既定 288
@@ -11,12 +13,12 @@
     --engine E      eevee（既定）/ workbench（素早い確認用）/ cycles
     --samples N     eevee・cycles のサンプル数。既定 32
     --out DIR       出力先。既定 out
-    --name NAME     出力ファイル名の頭。既定 town_<seed>
+    --name NAME     出力ファイル名の頭。既定 <scene>_<seed>
     --save-blend    確認用に .blend も保存する
 
 出力:
     <name>.png       背景画像（上端と下端がつながる＝縦にループできる）
-    <name>.map.json  地図（区画・道・何を置いたか）
+    <name>.map.json  設計図（区画・道・何をどこに置いたか）
     <name>.meta.json 画像の大きさ・街の大きさ（m）・種など
 
 Blender 4.4 と 5.0 のどちらでも動くように書いている（Eevee の名前が版で違うところだけ吸収）。
@@ -36,13 +38,13 @@ import bpy
 # このファイルと同じフォルダの townmap.py・parts.py を読めるようにする（-P で実行すると自動では入らない）
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-import parts  # noqa: E402
-import townmap  # noqa: E402
+import scenes  # noqa: E402
 
 
 def parse_args() -> argparse.Namespace:
     argv = sys.argv[sys.argv.index("--") + 1 :] if "--" in sys.argv else []
     p = argparse.ArgumentParser(description="街の背景画像を生成する")
+    p.add_argument("--scene", choices=list(scenes.SCENES), default="town")
     p.add_argument("--seed", type=int, default=1)
     p.add_argument("--width", type=float, default=72.0)
     p.add_argument("--length", type=float, default=288.0)
@@ -88,9 +90,12 @@ def setup_camera(scene: bpy.types.Scene, width: float, length: float, ppm: float
     scene.render.resolution_percentage = 100
 
 
-def setup_light(scene: bpy.types.Scene) -> None:
+def setup_light(scene: bpy.types.Scene, light: dict | None = None) -> None:
+    """光と空の色。light は場面ごとの指定（world・world_strength・sun・sun_color、省略したものは既定）"""
+    light = light or {}
     sun_data = bpy.data.lights.new("Sun", "SUN")
-    sun_data.energy = 2.2
+    sun_data.energy = light.get("sun", 2.2)
+    sun_data.color = light.get("sun_color", (1.0, 1.0, 1.0))
     sun_data.angle = math.radians(3)  # 影の輪郭を少しやわらかく
     sun = bpy.data.objects.new("Sun", sun_data)
     # 左上から照らして、影が右下に落ちる（真上視点で建物の高さが分かる）
@@ -100,8 +105,9 @@ def setup_light(scene: bpy.types.Scene) -> None:
     world = bpy.data.worlds.new("World")
     world.use_nodes = True
     bg = world.node_tree.nodes.get("Background")
-    bg.inputs["Color"].default_value = (0.55, 0.60, 0.70, 1.0)  # 空の照り返し（影の中が真っ黒にならないように）
-    bg.inputs["Strength"].default_value = 0.45
+    # 空の照り返し（影の中が真っ黒にならないように）
+    bg.inputs["Color"].default_value = (*light.get("world", (0.55, 0.60, 0.70)), 1.0)
+    bg.inputs["Strength"].default_value = light.get("world_strength", 0.45)
     scene.world = world
 
 
@@ -134,18 +140,19 @@ def setup_render(scene: bpy.types.Scene, engine: str, samples: int) -> None:
 def main() -> None:
     args = parse_args()
     t0 = time.time()
-    name = args.name or f"town_{args.seed}"
+    name = args.name or f"{args.scene}_{args.seed}"
+    mod = scenes.get(args.scene)
     out_dir = os.path.abspath(args.out)
     os.makedirs(out_dir, exist_ok=True)
 
-    tm = townmap.generate(args.seed, args.width, args.length)
+    tm = mod.generate(args.seed, args.width, args.length)
     scene = clear_scene()
     tile = bpy.data.collections.new("TownTile")
     scene.collection.children.link(tile)
-    parts.build_town(tm, tile)
+    mod.build(tm, tile)
     setup_tiling(scene, tile, tm.length)
     setup_camera(scene, tm.width, tm.length, args.ppm)
-    setup_light(scene)
+    setup_light(scene, getattr(mod, "LIGHT", None))
     setup_render(scene, args.engine, args.samples)
 
     png = os.path.join(out_dir, f"{name}.png")
@@ -155,6 +162,7 @@ def main() -> None:
     with open(os.path.join(out_dir, f"{name}.map.json"), "w", encoding="utf-8") as f:
         f.write(tm.to_json())
     meta = {
+        "scene": args.scene,
         "seed": args.seed,
         "engine": args.engine,
         "blender": bpy.app.version_string,

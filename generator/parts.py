@@ -52,6 +52,11 @@ class MeshBuilder:
         self.bm = bmesh.new()
         self.materials: list[bpy.types.Material] = []
         self._mat_index: dict[tuple, int] = {}
+        # 上を向いていてほしい面（帯など、閉じていない形は向きの自動計算で裏返ることがある）
+        self._up_faces: list = []
+        # 形のひな形（大きさ 1 の頂点と面）。bmesh.ops.create_* はメッシュが大きくなるほど遅くなるので、
+        # ひな形を一度だけ作り、あとは頂点を写して足す
+        self._templates: dict[tuple, tuple[list, list]] = {}
 
     def mat(self, color: tuple[float, float, float], roughness: float = 0.8) -> int:
         key = (round(color[0], 3), round(color[1], 3), round(color[2], 3), roughness)
@@ -66,29 +71,47 @@ class MeshBuilder:
             self.materials.append(m)
         return self._mat_index[key]
 
-    def _assign(self, verts, mi: int) -> None:
-        for f in {f for v in verts for f in v.link_faces}:
-            f.material_index = mi
+    def _template(self, key: tuple) -> tuple[list, list]:
+        if key not in self._templates:
+            tmp = bmesh.new()
+            if key[0] == "cube":
+                bmesh.ops.create_cube(tmp, size=1.0)
+            elif key[0] == "cone":
+                _, segments, top = key
+                bmesh.ops.create_cone(tmp, cap_ends=True, cap_tris=False, segments=segments, radius1=1.0, radius2=top, depth=1.0)
+            else:
+                _, u, v = key
+                bmesh.ops.create_uvsphere(tmp, u_segments=u, v_segments=v, radius=1.0)
+            tmp.verts.index_update()
+            coords = [v.co.copy() for v in tmp.verts]
+            faces = [[v.index for v in f.verts] for f in tmp.faces]
+            tmp.free()
+            self._templates[key] = (coords, faces)
+        return self._templates[key]
+
+    def _add(self, key: tuple, m: Matrix, mi: int) -> None:
+        coords, faces = self._template(key)
+        vs = [self.bm.verts.new(m @ co) for co in coords]
+        for f in faces:
+            try:
+                self.bm.faces.new([vs[i] for i in f]).material_index = mi
+            except ValueError:
+                pass  # 円すいの先などで重なった面は作らない
 
     def box(self, cx, cy, z0, sx, sy, sz, mi, rot=0.0) -> None:
         """底面の中心 (cx, cy, z0)、大きさ (sx, sy, sz) の箱"""
         m = Matrix.Translation((cx, cy, z0 + sz / 2)) @ Matrix.Rotation(rot, 4, "Z") @ Matrix.Diagonal((sx, sy, sz, 1))
-        r = bmesh.ops.create_cube(self.bm, size=1.0, matrix=m)
-        self._assign(r["verts"], mi)
+        self._add(("cube",), m, mi)
 
     def cylinder(self, cx, cy, z0, radius, height, mi, segments=12, radius_top=None) -> None:
         """底面の中心 (cx, cy, z0) の円柱（radius_top=0 で円すい）"""
-        rt = radius if radius_top is None else radius_top
-        m = Matrix.Translation((cx, cy, z0 + height / 2))
-        r = bmesh.ops.create_cone(
-            self.bm, cap_ends=True, cap_tris=False, segments=segments, radius1=radius, radius2=rt, depth=height, matrix=m
-        )
-        self._assign(r["verts"], mi)
+        top = 1.0 if radius_top is None else round(radius_top / radius, 2)
+        m = Matrix.Translation((cx, cy, z0 + height / 2)) @ Matrix.Diagonal((radius, radius, height, 1))
+        self._add(("cone", segments, top), m, mi)
 
     def sphere(self, cx, cy, cz, radius, mi, squash=1.0) -> None:
         m = Matrix.Translation((cx, cy, cz)) @ Matrix.Diagonal((radius, radius, radius * squash, 1))
-        r = bmesh.ops.create_uvsphere(self.bm, u_segments=10, v_segments=6, radius=1.0, matrix=m)
-        self._assign(r["verts"], mi)
+        self._add(("sphere", 10, 6), m, mi)
 
     def gable_roof(self, cx, cy, z0, sx, sy, h, mi, rot=0.0, overhang=0.3) -> None:
         """切妻屋根（三角の屋根）。棟は x 方向"""
@@ -114,8 +137,44 @@ class MeshBuilder:
             except ValueError:
                 pass  # 正方形で棟の長さが 0 のとき、つぶれた面は作らない
 
+    def box_m(self, m: Matrix, mi: int) -> None:
+        """行列で置く大きさ 1 の箱（傾けたいときなど）。m に中心・回転・大きさを入れる"""
+        self._add(("cube",), m, mi)
+
+    def pipe(self, p0, p1, radius, mi, segments=8) -> None:
+        """2 点を結ぶ円柱（配管・倒れた塔など、横向きにも置ける）"""
+        a, c = Vector(p0), Vector(p1)
+        d = c - a
+        rot = Vector((0, 0, 1)).rotation_difference(d).to_matrix().to_4x4()
+        m = Matrix.Translation((a + c) / 2) @ rot @ Matrix.Diagonal((radius, radius, d.length, 1))
+        self._add(("cone", segments, 1.0), m, mi)
+
+    def strip(self, left, right, z, mi) -> None:
+        """左右の点列 [(x, y), …]（上から下へ）で平らな帯を作る（川・道など）"""
+        vl = [self.bm.verts.new((x, y, z)) for x, y in left]
+        vr = [self.bm.verts.new((x, y, z)) for x, y in right]
+        for i in range(len(vl) - 1):
+            f = self.bm.faces.new((vl[i], vl[i + 1], vr[i + 1], vr[i]))
+            f.material_index = mi
+            self._up_faces.append(f)
+
+    def sawtooth_roof(self, cx, cy, z0, sx, sy, h, teeth, mi, rot=0.0) -> None:
+        """のこぎり屋根（工場）。y 方向に片流れの屋根を teeth 個並べる"""
+        rm = Matrix.Rotation(rot, 4, "Z")
+        d = sy / teeth
+        for k in range(teeth):
+            y0 = -sy / 2 + k * d
+            y1 = y0 + d
+            pts = [(-sx / 2, y0, 0), (sx / 2, y0, 0), (sx / 2, y1, 0), (-sx / 2, y1, 0), (-sx / 2, y1, h), (sx / 2, y1, h)]
+            v = [self.bm.verts.new(Vector((cx, cy, z0)) + rm @ Vector(p)) for p in pts]
+            for f in [(0, 1, 5, 4), (2, 3, 4, 5), (0, 4, 3), (1, 2, 5), (0, 3, 2, 1)]:
+                self.bm.faces.new([v[i] for i in f]).material_index = mi
+
     def to_object(self, name: str, collection: bpy.types.Collection) -> bpy.types.Object:
         bmesh.ops.recalc_face_normals(self.bm, faces=self.bm.faces)
+        for f in self._up_faces:
+            if f.normal.z < 0:
+                f.normal_flip()
         me = bpy.data.meshes.new(name)
         self.bm.to_mesh(me)
         self.bm.free()
